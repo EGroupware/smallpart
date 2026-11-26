@@ -441,7 +441,7 @@ class Overlay
 						'course_id' => $data['course_id'],
 						'overlay_id' => $data['overlay_id'],
 						'account_id' => $data['account_id'],
-						'answer_id<>'.(int)$data['answer_id'],
+						Api\Db\SqlFragment::raw('answer_id<>'.(int)$data['answer_id']),
 					]) as $row)
 					{
 						if ($row['answer_data']['answer']) ++$total;
@@ -1104,9 +1104,9 @@ class Overlay
 		// get favorites, text- and rating-questions
 		$favorites = $text_questions = $text_answers = [];
 		foreach(self::$db->select(self::ANSWERS_TABLE, '*,'.self::ANSWERS_TABLE.'.video_id AS video_id,'.self::ANSWERS_TABLE.'.course_id AS course_id', [
-			self::ANSWERS_TABLE.'.course_id='.(int)$query['col_filter']['course_id'],
-			$implode ? self::TABLE.".overlay_type IN ('smallpart-question-favorite','smallpart-question-rating')" :
-				self::TABLE.".overlay_type IN ('smallpart-question-favorite','smallpart-question-rating','smallpart-question-text')",
+			Api\Db\SqlFragment::raw(self::ANSWERS_TABLE.'.course_id='.(int)$query['col_filter']['course_id']),
+			Api\Db\SqlFragment::raw($implode ? self::TABLE.".overlay_type IN ('smallpart-question-favorite','smallpart-question-rating')" :
+				self::TABLE.".overlay_type IN ('smallpart-question-favorite','smallpart-question-rating','smallpart-question-text')"),
 		], __LINE__, __FILE__, false, '', self::APP, false,
 			'JOIN '.self::TABLE.' ON '.self::TABLE.'.overlay_id='.self::ANSWERS_TABLE.'.overlay_id') as $row)
 		{

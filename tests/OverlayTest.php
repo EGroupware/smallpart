@@ -227,6 +227,54 @@ class OverlayTest extends Api\AppTest
 		$this->assertSame(10.0, (float)$read['elements'][0]['answer_score']);
 	}
 
+	/**
+	 * Marking a material as favorite, where their number is limited, reads the other favorites
+	 * of the user: all answers but the one being written, a condition built as SQL.
+	 */
+	public function testWriteAnswerFavoriteWithLimitedNumberDoesNotThrow()
+	{
+		$course = $this->createCourse();
+		$video = $this->createVideo($course);
+		$overlay_id = $this->createQuestion($course, $video, ['overlay_type' => 'smallpart-question-favorite', 'max_materials' => 2]);
+
+		$this->asAccount(self::STUDENT1, function() use ($course)
+		{
+			(new Bo())->subscribe($course['course_id']);
+		});
+		$answer_id = $this->asAccount(self::STUDENT1, function() use ($overlay_id, $course, $video)
+		{
+			return Overlay::writeAnswer($this->answerFixture($overlay_id, $course, $video, $this->accountId(self::STUDENT1), [
+				'overlay_type'  => 'smallpart-question-favorite',
+				'max_materials' => 2,
+				'answer_data'   => ['answer' => true],
+			]));
+		});
+		$this->assertNotEmpty($answer_id);
+	}
+
+	/**
+	 * The statistics of a course read the favorite, rating and text answers of all its videos,
+	 * selected by conditions built as SQL.
+	 */
+	public function testStatisticWithFavoriteAnswerDoesNotThrow()
+	{
+		$course = $this->createCourse();
+		$video = $this->createVideo($course);
+		$overlay_id = $this->createQuestion($course, $video, ['overlay_type' => 'smallpart-question-favorite']);
+		Overlay::writeAnswer($this->answerFixture($overlay_id, $course, $video, $this->accountId(self::STUDENT1), [
+			'overlay_type' => 'smallpart-question-favorite',
+			'answer_data'  => ['answer' => true],
+		]));
+
+		$rows = [];
+		$this->asAccount(self::TEACHER, function() use ($course, &$rows)
+		{
+			Overlay::get_statistic(['col_filter' => ['course_id' => (int)$course['course_id']]], $rows);
+		});
+		$this->assertIsArray($rows);
+		$this->assertContains((int)$video['video_id'], array_map('intval', array_column($rows, 'video_id')), 'the video is part of the statistics');
+	}
+
 	public function testWriteAnswerSinglechoiceWrongScoresMin()
 	{
 		$course = $this->createCourse();
