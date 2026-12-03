@@ -657,6 +657,13 @@ class Overlay
 		try {
 			self::aclCheck($data['course_id'], true);
 
+			// an existing question has to belong to the course checked above (no moving it into or out of a course)
+			if (!empty($data['overlay_id']) && (int)self::$db->select(self::TABLE, 'course_id',
+					['overlay_id' => (int)$data['overlay_id']], __LINE__, __FILE__, false, '', self::APP)->fetchColumn() !== (int)$data['course_id'])
+			{
+				throw new Api\Exception\NoPermission();
+			}
+
 			$overlay_id = self::write($data);
 
 			$response->data(['overlay_id' => $overlay_id]);
