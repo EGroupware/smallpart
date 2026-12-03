@@ -154,6 +154,11 @@ class Config
 	 */
 	public function index(?array $content=null)
 	{
+		// LTI platforms are site configuration: admins only, like the menu entry in Hooks::admin()
+		if (empty($GLOBALS['egw_info']['user']['apps']['admin']))
+		{
+			throw new Api\Exception\NoPermission\Admin();
+		}
 		Api\Translation::add_app('smallpart');
 		if(!empty($content['button']))
 		{
