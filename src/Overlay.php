@@ -335,6 +335,15 @@ class Overlay
 	public static function ajax_read(array $where, $offset=0, $num_rows=50, $order_by='overlay_start ASC')
 	{
 		try {
+			// the client (video overlay) always reads the elements of one video: require a single video_id, which read()
+			// checks for access, and no course_id array or overlay_id, which would skip that check or keep the answer key
+			if (empty($where['video_id']) || !is_scalar($where['video_id']) ||
+				isset($where['course_id']) && !is_scalar($where['course_id']))
+			{
+				throw new Api\Exception\NoPermission();
+			}
+			unset($where['overlay_id']);
+
 			// set account_id to read answers
 			$where['account_id'] = $GLOBALS['egw_info']['user']['account_id'];
 

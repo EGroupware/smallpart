@@ -1679,6 +1679,11 @@ class Bo
 		}
 		elseif ($this->isParticipant($course))
 		{
+			// students: the comment visibility is a video option, so they need to name the video
+			if (empty($video))
+			{
+				throw new Api\Exception\NoPermission();
+			}
 			if (in_array($overwrite_video_options ?? $video['video_options'], [self::COMMENTS_GROUP, self::COMMENTS_GROUP_HIDE_TEACHERS]))
 			{
 				$participants = $this->so->participants($course['course_id'], true);
