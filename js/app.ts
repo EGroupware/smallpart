@@ -50,7 +50,7 @@ import type {et2_video} from "../../api/js/etemplate/et2_widget_video";
 import {sprintf} from "../../api/js/egw_action/egw_action_common"
 import type {Et2Description} from "../../api/js/etemplate/Et2Description/Et2Description";
 import {et2_smallpart_cl_measurement_L} from "./et2_widget_cl_measurement_L";
-import type {et2_countdown} from "../../api/js/etemplate/et2_widget_countdown";
+import type {Et2Countdown} from "../../api/js/etemplate/Et2Countdown/Et2Countdown";
 import type {et2_iframe} from "../../api/js/etemplate/legacy-shims/et2_widget_iframe";
 import type {et2_smallpart_videooverlay_slider_controller} from "./et2_widget_videooverlay_slider_controller";
 import {Et2Dialog} from "../../api/js/etemplate/Et2Dialog/Et2Dialog";
@@ -1287,9 +1287,9 @@ export class smallpartApp extends EgwApp
 					smallpartApp.CLM_TYPE_STOP, []
 				]);
 
-				let timer = <et2_countdown><unknown>this.et2.getDOMWidgetById('timer');
+				let timer = <Et2Countdown><unknown>this.et2.getDOMWidgetById('timer');
 				// reset the alarms after the test is finished
-				timer.options.alarm = [];
+				timer.alarm = [];
 
 				this._student_setPostCLQuestions(function (_button, _value)
 				{
@@ -1348,15 +1348,15 @@ export class smallpartApp extends EgwApp
 			let value = i * Math.floor(video_test_duration/repeat);
 			alarms[value] = value;
 		}
-		const timer = <et2_countdown><unknown>this.et2.getDOMWidgetById('timer');
+		const timer = <Et2Countdown><unknown>this.et2.getDOMWidgetById('timer');
 
 		// make sure timer is there before accessing it. the widget might not be present in some cases, eg. before test
 		// get started.
 		if (timer)
 		{
-			timer.options.alarm = alarms;
-			// callback to be called for alarm; onAlarm is a dynamic "js"-type attribute, not a declared class field
-			(<any>timer).onAlarm = () => {
+			timer.alarm = alarms;
+			// callback to be called for alarm
+			timer.onAlarm = () => {
 				let d = dialog();
 				replyTimeout = setTimeout(function(){
 					this.querySelector("et2-button").click();
@@ -1407,7 +1407,7 @@ export class smallpartApp extends EgwApp
 	private _student_clm_l_start()
 	{
 		const clml =  <et2_smallpart_cl_measurement_L><unknown>this.et2.getDOMWidgetById('clm-l');
-		const timer = <et2_countdown><unknown>this.et2.getDOMWidgetById('timer');
+		const timer = <Et2Countdown><unknown>this.et2.getDOMWidgetById('timer');
 
 		const content = this.et2.getArrayMgr('content');
 		const self = this;
@@ -1424,8 +1424,8 @@ export class smallpartApp extends EgwApp
 			},
 			_=> //calibration process
 			{
-				// reset the timer (accessing et2_countdown's private interval handle directly, no public reset API exists)
-				clearInterval((<any>timer).timer);
+				// stop the timer, it is set again after the calibration
+				timer.stop();
 
 				(<HTMLElement>document.getElementsByClassName('timerBox')[0]).style.display = 'none';
 				document.querySelector<HTMLElement>('form[id^="smallpart-student-"]').style.visibility = 'hidden';
@@ -3193,9 +3193,9 @@ export class smallpartApp extends EgwApp
 		//disable the masking
 		this._student_noneTestAreaMasking(false);
 
-		let timer = <et2_countdown><unknown>this.et2.getDOMWidgetById('timer');
+		let timer = <Et2Countdown><unknown>this.et2.getDOMWidgetById('timer');
 		// reset the alarms while the test is paused
-		timer.options.alarm = [];
+		timer.alarm = [];
 
 		let clml = <et2_smallpart_cl_measurement_L><unknown>this.et2.getDOMWidgetById('clm-l');
 		if (clml) clml.stop();
