@@ -3294,11 +3294,14 @@ export class smallpartApp extends EgwApp
 	/**
 	 * Mark the answer area of a question
 	 *
+	 * Called from the answer's button (an et2-button with data-mark-index) or its legacy radio (set_value is the index).
+	 *
 	 * @param _ev
 	 * @param _widget
 	 */
 	public markAnswer(_ev? : PointerEvent, _widget?)
 	{
+		const node : Element = _widget instanceof Element ? _widget : _widget.getDOMNode();
 		const videobar = <et2_smallpart_videobar>window.opener?.app?.smallpart?.et2?.getWidgetById('video') ||
 			<et2_smallpart_videobar>this.et2.getWidgetById('video');
 
@@ -3307,7 +3310,7 @@ export class smallpartApp extends EgwApp
 			this.egw.message(this.egw.lang('You have to open the question from the video, to be able to mark answers!', 'error'));
 			return;
 		}
-		videobar.set_marking_color(parseInt(_widget.dataset.markIndex ?? _widget.value));
+		videobar.set_marking_color(parseInt(_widget.dataset?.markIndex ?? _widget.options?.set_value ?? _widget.value));
 		videobar.set_marking_readonly(false);
 		videobar.set_marking_enabled(true, (mark) => {
 			let mark_values = MarkArea.markDisjunctiveAreas(videobar.getMarks(true), videobar.video.width() / videobar.video.height());
@@ -3317,7 +3320,7 @@ export class smallpartApp extends EgwApp
 		videobar.setMarkingMask(true);
 
 		// mark current row as active and unmark all others
-		const tr = (<Element>_widget.parentNode).closest('tr');
+		const tr = node.closest('tr');
 		Array.from(tr.parentElement.children).filter(sibling => sibling !== tr).forEach(sibling => sibling.classList.remove('markActiveRow'));
 		tr.classList.add('markActiveRow');
 	}
