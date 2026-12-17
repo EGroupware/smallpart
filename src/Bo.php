@@ -4066,7 +4066,7 @@ class Bo
 				{
 					$where[(is_string($key) ? So::COMMENTS_TABLE . '.' : '') . $key] = $filter;
 				}
-				$account_filter[] = ' (' . $GLOBALS['egw']->db->column_data_implode(' AND ', $where) . ')';
+				$account_filter[] = Api\Db\SqlFragment::raw('(' . $GLOBALS['egw']->db->column_data_implode(' AND ', $where) . ')');
 			}
 		}
 		return $this->so->materialNewCommentCount($course_id, $video_id, $account_filter);
