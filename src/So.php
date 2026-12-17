@@ -716,7 +716,7 @@ class So extends Api\Storage
 	 *
 	 * @param $course_id
 	 * @param array|null $video_ids
-	 * @param array|null $from_accounts Material limitations filter (video_id = # AND account_id IN (...))
+	 * @param Api\Db\SqlFragment[]|null $from_accounts Material limitations filters (video_id = # AND account_id IN (...)), ORed together
 	 * @return array VideoID => unread comment count
 	 * @throws Api\Db\Exception
 	 * @throws Api\Db\Exception\InvalidSql
