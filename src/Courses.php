@@ -906,6 +906,12 @@ class Courses
 		{
 			return;
 		}
+		// only a text access-code is ever legitimately client-supplied here - never the internal
+		// "no check needed" boolean sentinel subscribe()/checkSubscribe() also accept
+		if (!is_string($password))
+		{
+			$password = null;
+		}
 		$response = Api\Json\Response::get();
 		$selected = (array)$selected;
 		try {

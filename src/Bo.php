@@ -1880,9 +1880,15 @@ class Bo
 		// new comments allowed by every participant
 		if (empty($comment['comment_id']))
 		{
+			$video = $this->readVideo($comment['video_id']);
+			// the course_id given has to really be the one the video belongs to, not just any
+			// course the user happens to also be a participant of
+			if (!$video || (string)$video['course_id'] !== (string)$comment['course_id'])
+			{
+				throw new Api\Exception\NoPermission();
+			}
 			// check students are allowed to comment
-			if (($video = $this->readVideo($comment['video_id'])) &&
-			    $video['video_options'] == self::COMMENTS_FORBIDDEN_BY_STUDENTS &&
+			if ($video['video_options'] == self::COMMENTS_FORBIDDEN_BY_STUDENTS &&
 			    !$this->isTutor($comment['course_id']))
 			{
 				throw new Api\Exception\NoPermission();
@@ -1905,7 +1911,10 @@ class Bo
 			// only teacher and comment-writer is allowed to edit, everyone to retweet or edit their own comments & replies
 			if(!($this->isTeacher($old) || $old['account_id'] == $this->user ||
 				$comment['action'] === 'retweet' ||
-				($comment['action'] === 'reply_edit' && $old['comment_added'][$comment['index'] - 1] == $this->user)
+				($comment['action'] === 'reply_edit' && is_int($comment['index']) && $comment['index'] >= 1 &&
+					array_key_exists($comment['index'], (array)$old['comment_added']) &&
+					array_key_exists($comment['index'] - 1, (array)$old['comment_added']) &&
+					$old['comment_added'][$comment['index'] - 1] == $this->user)
 			))
 			{
 				throw new Api\Exception\NoPermission();

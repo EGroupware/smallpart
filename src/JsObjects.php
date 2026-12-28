@@ -172,7 +172,9 @@ class JsObjects extends Api\CalDAV\JsBase
 			'account_id' => self::parseAccount($data['account']),
 			'alias' => $data['alias'] ?? null,
 			'role' => isset($data['role']) ? Bo::label2role($data['role']) : ($old_role ?? Bo::ROLE_STUDENT),
-			'password' => $data['password'] ?? null,
+			// only a text access-code is ever legitimately client-supplied here - never the
+			// internal "no check needed" boolean sentinel subscribe()/checkSubscribe() also accept
+			'password' => is_string($data['password'] ?? null) ? $data['password'] : null,
 		];
 	}
 

@@ -2,6 +2,7 @@
 
 namespace EGroupware\SmallParT\Widgets;
 
+use EGroupware\Api;
 use EGroupware\Api\Json\Response;
 use EGroupware\SmallParT\Bo;
 
@@ -17,7 +18,10 @@ class SmallPartMediaRecorder
 		$data = json_decode($_POST['data'], true);
 
 		if (!$bo->isTeacher((int)$data['video']['course_id']) ||
-			!($video = $bo->readVideo((int)$data['video']['video_id'])))
+			!($video = $bo->readVideo((int)$data['video']['video_id'])) ||
+			// the video written to has to actually be one of the course the teacher role was
+			// just checked for, not just any video_id the caller supplies
+			(int)$video['course_id'] !== (int)$data['video']['course_id'])
 		{
 			throw new Api\Exception\NoPermission();
 		}
