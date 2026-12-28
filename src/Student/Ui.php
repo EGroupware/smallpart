@@ -73,7 +73,10 @@ class Ui
 							break;
 						}
 						$bo->subscribe($content['courses'], true, null,
-									   $content['password'] ?? $bo->isParticipant($content), // Password not needed if already subscribed (eg. consent only)
+									   // only a text access-code is ever legitimately client-supplied - never the
+									   // internal "no check needed" boolean sentinel subscribe() also accepts
+									   is_string($content['password'] ?? null) ? $content['password'] :
+									   $bo->isParticipant($content), // Password not needed if already subscribed (eg. consent only)
 							$bo->isStaff($course, false),   // keep role in case user only agrees to disclaimer
 							!empty($course['course_disclaimer']) ? new Api\DateTime('now') : null);
 						Api\Framework::message(lang('You are now subscribed to the course.'), 'success');
@@ -1066,6 +1069,9 @@ class Ui
 		$response = Api\Json\Response::get();
 		try {
 			$bo = new Bo();
+			// only these are ever legitimately client-supplied as a filter - anything else
+			// (eg. comment_deleted) must never reach the query this builds
+			$where = array_intersect_key($where, array_flip(['course_id', 'video_id', 'comment_color', 'search']));
 			if (empty($where['comment_color'])) unset($where['comment_color']);
 			$response->call('app.smallpart.student_updateComments', [
 				'content' => self::_fixComments($bo->listComments($where['video_id'], $where),
@@ -1305,8 +1311,9 @@ class Ui
 			try {
 				$bo = new Bo();
 
-				// check if the user has permission to start/stop the session
-				if (!$bo::checkTeacher(['egw_info']['user']['account_id']))
+				// check if the user has permission to start/stop the session of THIS course -
+				// checkTeacher() only tests who may create courses at all, not who teaches this one
+				if (!$bo->isTeacher($_data['course_id']))
 				{
 					throw new \Exception('You have no permissions!');
 				}
