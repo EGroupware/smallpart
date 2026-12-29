@@ -359,6 +359,29 @@ class Overlay
 	const ASSESSMENT_SCORE_PER_ANSWER = 'score_per_answer';
 
 	/**
+	 * Purify every string value of a (possibly nested) array, same as is done client-side for
+	 * the equivalent rich-text form fields - this is server-stored, untrusted user content too
+	 *
+	 * @param array $data
+	 * @return array
+	 */
+	protected static function purifyStrings(array $data) : array
+	{
+		foreach ($data as &$value)
+		{
+			if (is_array($value))
+			{
+				$value = self::purifyStrings($value);
+			}
+			elseif (is_string($value))
+			{
+				$value = Api\Html::purify($value);
+			}
+		}
+		return $data;
+	}
+
+	/**
 	 * Add or update an overlay element (no ACL check)
 	 *
 	 * @param array $data
@@ -384,8 +407,10 @@ class Overlay
 		}, ARRAY_FILTER_USE_KEY);
 
 		$overlay_id = $data['overlay_id'];
-		$data['overlay_data'] = json_encode(array_diff_key($data, $table_def['fd']+$answer_table_def['fd']+array_flip(['account_id','courseAdmin'])),
-			JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+		// the question's own text (and any other free-text attribute the client sends) ends up
+		// here unchanged otherwise - purify it the same way as other rich-text user content
+		$overlay_data = self::purifyStrings(array_diff_key($data, $table_def['fd']+$answer_table_def['fd']+array_flip(['account_id','courseAdmin'])));
+		$data['overlay_data'] = json_encode($overlay_data, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
 		self::$db->insert(self::TABLE, $data, empty($overlay_id) ? false : ['overlay_id' => $overlay_id], __LINE__, __FILE__, self::APP);
 
 		return empty($overlay_id) ? self::$db->get_last_insert_id(self::TABLE, 'overlay_id') : $overlay_id;
